@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Life Quests</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0e0e0e;
+      --surface: #161616;
+      --border: rgba(255,255,255,0.08);
+      --border-hover: rgba(255,255,255,0.18);
+      --text: #e8e4dc;
+      --text-muted: #7a7670;
+      --text-faint: #3d3b38;
+      --accent: #c8b99a;
+      --strike: #4a4845;
+      --done-text: #4a4845;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      padding: 4rem 1.5rem 6rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 580px;
+    }
+
+    /* Header */
+    .header {
+      margin-bottom: 3.5rem;
+    }
+
+    .eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
+    .title {
+      font-family: 'IM Fell English', serif;
+      font-size: clamp(2.2rem, 6vw, 3.2rem);
+      font-weight: 400;
+      color: var(--text);
+      line-height: 1.1;
+      margin-bottom: 0.5rem;
+    }
+
+    .year-accent {
+      font-family: 'IM Fell English', serif;
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      max-width: 340px;
+      line-height: 1.7;
+      margin-top: 1rem;
+    }
+
+    /* Divider */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2rem 0;
+    }
+
+    /* Progress */
+    .progress-wrap {
+      margin-bottom: 2.5rem;
+      display: none;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      height: 1px;
+      background: var(--border);
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 1px;
+      background: var(--accent);
+      transition: width 0.4s ease;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    /* Add row */
+    .add-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 2.5rem;
+    }
+
+    .add-row input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      padding: 0 14px;
+      height: 40px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .add-row input::placeholder { color: var(--text-faint); }
+    .add-row input:focus { border-color: var(--border-hover); }
+
+    .add-btn {
+      height: 40px;
+      padding: 0 18px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+
+    .add-btn:hover {
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    /* Filters */
+    .filter-row {
+      display: none;
+      gap: 6px;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      height: 26px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .filter-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Quest list */
+    .quest-list { list-style: none; }
+
+    .quest-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+    }
+
+    .quest-item:last-child { border-bottom: none; }
+
+    .check-box {
+      width: 16px;
+      height: 16px;
+      border: 1px solid var(--text-faint);
+      border-radius: 2px;
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s, background 0.15s;
+      position: relative;
+    }
+
+    .check-box:hover { border-color: var(--accent); }
+
+    .check-box.done {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .check-box.done::after {
+      content: '';
+      display: block;
+      width: 4px;
+      height: 8px;
+      border: 1.5px solid var(--bg);
+      border-top: none;
+      border-left: none;
+      transform: rotate(45deg) translateY(-1px);
+    }
+
+    .quest-body { flex: 1; min-width: 0; }
+
+    .quest-text {
+      font-size: 14px;
+      color: var(--text);
+      cursor: pointer;
+      word-break: break-word;
+      line-height: 1.5;
+      transition: color 0.2s;
+    }
+
+    .quest-text:hover { color: var(--accent); }
+
+    .quest-text.done {
+      color: var(--done-text);
+      text-decoration: line-through;
+      text-decoration-color: var(--strike);
+      text-decoration-thickness: 1px;
+    }
+
+    .quest-text.done:hover { color: var(--done-text); }
+
+    .quest-note {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-style: italic;
+      line-height: 1.5;
+    }
+
+    .quest-actions {
+      display: flex;
+      gap: 8px;
+      opacity: 0;
+      transition: opacity 0.15s;
+      flex-shrink: 0;
+    }
+
+    .quest-item:hover .quest-actions { opacity: 1; }
+
+    .action-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 11px;
+      color: var(--text-faint);
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 0.05em;
+      padding: 2px 0;
+      transition: color 0.15s;
+    }
+
+    .action-btn:hover { color: var(--text-muted); }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 4rem 0;
+      color: var(--text-faint);
+      font-size: 12px;
+      font-style: italic;
+      letter-spacing: 0.06em;
+    }
+
+    /* Modal */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .modal-bg.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border-hover);
+      border-radius: 6px;
+      padding: 1.75rem;
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .modal-title {
+      font-family: 'IM Fell English', serif;
+      font-size: 18px;
+      color: var(--text);
+      margin-bottom: 1.25rem;
+    }
+
+    .modal input,
+    .modal textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.2s;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .modal textarea {
+      height: 80px;
+      resize: none;
+      line-height: 1.6;
+    }
+
+    .modal input::placeholder,
+    .modal textarea::placeholder { color: var(--text-faint); }
+
+    .modal input:focus,
+    .modal textarea:focus { border-color: var(--border-hover); }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 6px;
+    }
+
+    .modal-actions button {
+      height: 34px;
+      padding: 0 16px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .modal-actions button:hover {
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .modal-actions .confirm {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--bg);
+    }
+
+    .modal-actions .confirm:hover {
+      opacity: 0.85;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    @media (max-width: 480px) {
+      body { padding: 2.5rem 1rem 5rem; }
+      .quest-actions { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header class="header">
+    <div class="eyebrow">your year</div>
+    <h1 class="title">Life Quests <span class="year-accent" id="year-display">2026</span></h1>
+    <p class="subtitle">Things you intend to do before the year is over. Not goals. Not resolutions. Just intentions.</p>
+  </header>
+
+  <div class="divider"></div>
+
+  <div class="progress-wrap" id="progress-wrap">
+    <div class="progress-meta">
+      <span id="progress-label">0 of 0 done</span>
+      <span id="progress-pct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="add-row">
+    <input type="text" id="new-quest" placeholder="something you mean to do this year…" maxlength="140" />
+    <button class="add-btn" onclick="addQuest()">add</button>
+  </div>
+
+  <div class="filter-row" id="filter-row">
+    <button class="filter-btn active" onclick="setFilter('all', this)">all</button>
+    <button class="filter-btn" onclick="setFilter('open', this)">remaining</button>
+    <button class="filter-btn" onclick="setFilter('done', this)">done</button>
+  </div>
+
+  <ul class="quest-list" id="quest-list"></ul>
+  <div class="empty-state" id="empty-state">Nothing yet. Start with one thing.</div>
+</div>
+
+<div class="modal-bg" id="modal-bg" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-title">Edit quest</div>
+    <input type="text" id="modal-text" maxlength="140" placeholder="what do you want to do?" />
+    <textarea id="modal-note" placeholder="a note, if you need one…" maxlength="240"></textarea>
+    <div class="modal-actions">
+      <button onclick="closeModalDirect()">cancel</button>
+      <button class="confirm" onclick="saveModal()">save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const YEAR = new Date().getFullYear();
+  document.getElementById('year-display').textContent = YEAR;
+
+  let quests = [];
+  let editingId = null;
+  let currentFilter = 'all';
+
+  function uid() { return Math.random().toString(36).slice(2, 9); }
+
+  function save() {
+    try { localStorage.setItem('lifequests_' + YEAR, JSON.stringify(quests)); } catch(e) {}
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem('lifequests_' + YEAR);
+      if (raw) quests = JSON.parse(raw);
+    } catch(e) { quests = []; }
+  }
+
+  function addQuest() {
+    const inp = document.getElementById('new-quest');
+    const text = inp.value.trim();
+    if (!text) return;
+    quests.push({ id: uid(), text, note: '', done: false, created: Date.now() });
+    inp.value = '';
+    save();
+    render();
+  }
+
+  function toggle(id) {
+    const q = quests.find(x => x.id === id);
+    if (q) { q.done = !q.done; save(); render(); }
+  }
+
+  function remove(id) {
+    quests = quests.filter(x => x.id !== id);
+    save();
+    render();
+  }
+
+  function openEdit(id) {
+    const q = quests.find(x => x.id === id);
+    if (!q) return;
+    editingId = id;
+    document.getElementById('modal-text').value = q.text;
+    document.getElementById('modal-note').value = q.note || '';
+    document.getElementById('modal-bg').classList.add('open');
+    setTimeout(() => document.getElementById('modal-text').focus(), 60);
+  }
+
+  function saveModal() {
+    const text = document.getElementById('modal-text').value.trim();
+    if (!text) return;
+    const q = quests.find(x => x.id === editingId);
+    if (q) {
+      q.text = text;
+      q.note = document.getElementById('modal-note').value.trim();
+    }
+    save();
+    render();
+    closeModalDirect();
+  }
+
+  function closeModal(e) {
+    if (e.target === document.getElementById('modal-bg')) closeModalDirect();
+  }
+
+  function closeModalDirect() {
+    document.getElementById('modal-bg').classList.remove('open');
+    editingId = null;
+  }
+
+  function setFilter(val, btn) {
+    currentFilter = val;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  }
+
+  function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function render() {
+    const list = document.getElementById('quest-list');
+    const empty = document.getElementById('empty-state');
+    const progressWrap = document.getElementById('progress-wrap');
+    const filterRow = document.getElementById('filter-row');
+
+    const total = quests.length;
+    const done = quests.filter(q => q.done).length;
+
+    if (total > 0) {
+      progressWrap.style.display = '';
+      filterRow.style.display = 'flex';
+      document.getElementById('progress-label').textContent = done + ' of ' + total + ' done';
+      const pct = Math.round(done / total * 100);
+      document.getElementById('progress-pct').textContent = pct + '%';
+      document.getElementById('progress-fill').style.width = pct + '%';
+    } else {
+      progressWrap.style.display = 'none';
+      filterRow.style.display = 'none';
+    }
+
+    let visible = quests;
+    if (currentFilter === 'open') visible = quests.filter(q => !q.done);
+    if (currentFilter === 'done') visible = quests.filter(q => q.done);
+
+    if (visible.length === 0) {
+      list.innerHTML = '';
+      empty.style.display = '';
+      return;
+    }
+
+    empty.style.display = 'none';
+
+    list.innerHTML = visible.map(q => `
+      <li class="quest-item">
+        <div class="check-box ${q.done ? 'done' : ''}" onclick="toggle('${q.id}')"></div>
+        <div class="quest-body">
+          <div class="quest-text ${q.done ? 'done' : ''}" onclick="openEdit('${q.id}')">${esc(q.text)}</div>
+          ${q.note ? `<div class="quest-note">${esc(q.note)}</div>` : ''}
+        </div>
+        <div class="quest-actions">
+          <button class="action-btn" onclick="openEdit('${q.id}')">edit</button>
+          <button class="action-btn" onclick="remove('${q.id}')">remove</button>
+        </div>
+      </li>
+    `).join('');
+  }
+
+  document.getElementById('new-quest').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addQuest();
+  });
+
+  document.getElementById('modal-text').addEventListener('keydown', e => {
+    if (e.key === 'Enter') saveModal();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModalDirect();
+  });
+
+  load();
+  render();
+</script>
+</body>
+</html>
